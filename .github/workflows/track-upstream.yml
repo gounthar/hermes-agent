@@ -30,7 +30,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Install updatecli
-        uses: updatecli/updatecli-action@4b17f4ea784de29f71f85f9bc4955402ba1ae53c # v2.100.0
+        # The action's DEFAULT_VERSION (src/main.js) is the updatecli tool
+        # version it installs when no `version` input is given: v2.100.0
+        # shipped v0.114.0 (whose github/pullrequest spec lacks
+        # merge.strategy), v3.14.0 ships v0.127.0. Bumping this pin moves
+        # the tool; Dependabot (github-actions ecosystem) keeps it current.
+        uses: updatecli/updatecli-action@46914499113c0dc093e64a1b77dd6b6b6141dedc # v3.14.0
       - name: Apply
         # Prefer the UPDATECLI_GITHUB_TOKEN PAT secret (allows PR creation even
         # when "Allow GitHub Actions to create pull requests" is disabled in
