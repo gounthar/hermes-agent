@@ -98,7 +98,24 @@ jobs:
             echo "::error::Upstream has no tag v${VERSION}"
             exit 1
           fi
-          status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${tag_sha}...${GITHUB_SHA}" --jq .status)"
+          # The compare API can return transient 5xx under GitHub load
+          # ("Sorry, this diff is temporarily unavailable"), which killed run
+          # 50008244813 on 2026-12-17 even though the ancestry held. Retry
+          # with backoff before treating it as a real failure.
+          status=""
+          compare_err=""
+          for attempt in 1 2 3 4 5; do
+            if compare_err="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${tag_sha}...${GITHUB_SHA}" --jq .status 2>&1)"; then
+              status="$compare_err"
+              break
+            fi
+            echo "::warning::compare API attempt ${attempt}/5 failed: ${compare_err}"
+            sleep "$((attempt * 15))"
+          done
+          if [ -z "$status" ]; then
+            echo "::error::GitHub compare API unavailable after 5 attempts"
+            exit 1
+          fi
           echo "v${VERSION} is ${tag_sha}; ${GITHUB_SHA} is ${status} of it"
           case "$status" in
             ahead|identical) ;;
