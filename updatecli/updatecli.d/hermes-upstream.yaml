@@ -45,11 +45,22 @@ actions:
     kind: github/pullrequest
     scmid: default
     spec:
-      # mergemethod (how: squash/merge/rebase) is a TOP-LEVEL field; the merge
-      # sub-struct only has strategy (when: auto/client/manual) and after.
+      # "automerge" — NOT "merge: {strategy: auto}" — is the field the
+      # installed updatecli understands. updatecli-action installs updatecli
+      # v0.114.0 by default, and that version's github/pullrequest spec has
+      # no "merge" sub-struct (added in a later release); updatecli ignores
+      # unknown spec fields silently, so "merge: {strategy: auto}" never
+      # enabled auto-merge (PRs #26-#28 all needed a manual merge). v0.114.0
+      # gates on this boolean and calls the same enablePullRequestAutoMerge
+      # mutation; newer updatecli versions map "automerge: true" to
+      # merge.strategy: auto, so this stays correct after a tool upgrade.
+      #
+      # mergemethod must be allowed in the repo's merge settings: GitHub
+      # rejects the auto-merge request for a disallowed method (squash
+      # merging was disabled until 2026-12-16, which is the other half of
+      # why auto-merge never engaged).
       mergemethod: squash
-      merge:
-        strategy: auto
+      automerge: true
       title: 'chore: sync upstream Hermes {{ source "upstreamRelease" }}'
       labels:
         - riscv64
@@ -63,6 +74,9 @@ actions:
 
         Prerequisites on this repo for hands-off operation:
         - Settings -> General -> "Allow auto-merge" enabled.
-        - A branch-protection rule on `main` with at least one required
-          status check, so GitHub auto-merge engages (and the merge is gated
-          on that check passing) rather than the PR being instantly mergeable.
+        - Settings -> General -> "Allow squash merging" enabled (the
+          mergemethod above; GitHub rejects auto-merge with a disallowed
+          method).
+        No branch-protection rule is needed: GitHub accepts the auto-merge
+        request without one and merges as soon as the PR is mergeable
+        (verified on PR #28, 2026-12-17).
